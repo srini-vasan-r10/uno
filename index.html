@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNO Chaos Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E8192C;
+    --red-dark: #b5101e;
+    --blue: #0066CC;
+    --blue-dark: #004a99;
+    --green: #1A9E3F;
+    --green-dark: #127a2f;
+    --yellow: #FFD900;
+    --yellow-dark: #c9ac00;
+    --wild: #2d2d2d;
+    --bg: #1a1a2e;
+    --card-bg: #16213e;
+    --text: #ffffff;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ════════════════════════════════
+     SCREEN SYSTEM
+  ════════════════════════════════ */
+  .screen { display: none; position: relative; z-index: 1; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  /* ════════════════════════════════
+     HOME SCREEN
+  ════════════════════════════════ */
+  #home {
+    background: var(--bg);
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  .logo-wrap {
+    position: relative;
+    margin-bottom: 30px;
+    animation: floatIn 0.8s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  .logo-card {
+    display: inline-block;
+    background: linear-gradient(135deg, #E8192C, #FFD900, #1A9E3F, #0066CC);
+    border-radius: 24px;
+    padding: 6px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 4px rgba(255,255,255,0.1);
+    transform: rotate(-3deg);
+  }
+
+  .logo-inner {
+    background: var(--bg);
+    border-radius: 20px;
+    padding: 28px 48px;
+  }
+
+  .logo-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.4rem, 6vw, 4.5rem);
+    line-height: 1;
+    background: linear-gradient(135deg, #E8192C 0%, #FFD900 40%, #1A9E3F 70%, #0066CC 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 1px;
+  }
+
+  .logo-sub {
+    font-size: clamp(0.9rem, 2vw, 1.2rem);
+    font-weight: 700;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .color-dots {
+    display: flex; gap: 10px; justify-content: center;
+    margin: 24px 0;
+    animation: floatIn 0.8s 0.2s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  .dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .dot:nth-child(1) { background: var(--red); animation-delay: 0s; }
+  .dot:nth-child(2) { background: var(--blue); animation-delay: 0.3s; }
+  .dot:nth-child(3) { background: var(--green); animation-delay: 0.6s; }
+  .dot:nth-child(4) { background: var(--yellow); animation-delay: 0.9s; }
+
+  .tagline {
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 36px;
+    font-weight: 700;
+    animation: floatIn 0.8s 0.3s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  .start-btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    padding: 20px 64px;
+    border: none; border-radius: 60px;
+    background: linear-gradient(135deg, var(--red), #ff6b35);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(232,25,44,0.5), 0 0 0 4px rgba(255,255,255,0.1);
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 1px;
+    animation: floatIn 0.8s 0.4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .start-btn:hover { transform: scale(1.06) translateY(-3px); box-shadow: 0 14px 40px rgba(232,25,44,0.6), 0 0 0 4px rgba(255,255,255,0.15); }
+  .start-btn:active { transform: scale(0.97); }
+
+  /* Rules toggle */
+  .rules-toggle {
+    margin-top: 28px;
+    background: none; border: 2px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.6);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700; font-size: 1rem;
+    padding: 10px 28px; border-radius: 30px;
+    cursor: pointer; transition: all 0.2s;
+    animation: floatIn 0.8s 0.5s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .rules-toggle:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
+
+  .rules-panel {
+    display: none;
+    margin-top: 24px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 24px 28px;
+    max-width: 600px;
+    text-align: left;
+    animation: slideDown 0.3s ease;
+  }
+  .rules-panel.open { display: block; }
+  .rules-panel h3 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem; color: var(--yellow);
+    margin-bottom: 12px;
+  }
+  .rules-panel ul { list-style: none; }
+  .rules-panel ul li {
+    padding: 6px 0; font-size: 0.95rem;
+    color: rgba(255,255,255,0.75);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex; gap: 10px;
+  }
+  .rules-panel ul li::before { content: '🎴'; font-size: 0.85rem; }
+  .color-legend {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-top: 14px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.9rem; font-weight: 700;
+  }
+  .legend-swatch {
+    width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0;
+  }
+
+  /* ════════════════════════════════
+     CARD PICKER SCREEN
+  ════════════════════════════════ */
+  #picker {
+    background: var(--bg);
+    padding: 32px 20px;
+    gap: 28px;
+  }
+
+  .picker-heading {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    text-align: center;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 1px;
+  }
+  .picker-sub {
+    font-size: clamp(0.9rem, 2vw, 1.1rem);
+    color: rgba(255,255,255,0.45);
+    text-align: center;
+    margin-top: -18px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+  }
+
+  /* STEP indicator */
+  .step-indicator {
+    display: flex; gap: 12px; align-items: center;
+    justify-content: center;
+  }
+  .step-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: background 0.3s, transform 0.3s;
+  }
+  .step-dot.active { background: #fff; transform: scale(1.3); }
+  .step-dot.done { background: var(--green); }
+
+  /* COLOR GRID */
+  .color-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%; max-width: 560px;
+  }
+
+  .color-btn {
+    border: none; border-radius: 20px;
+    padding: clamp(28px, 5vw, 44px) 20px;
+    cursor: pointer;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    color: #fff;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 8px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative; overflow: hidden;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .color-btn::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.15s;
+  }
+  .color-btn:hover { transform: scale(1.04) translateY(-4px); }
+  .color-btn:hover::after { background: rgba(255,255,255,0.08); }
+  .color-btn:active { transform: scale(0.97); }
+
+  .color-btn.red { background: linear-gradient(135deg, var(--red), #c0392b); box-shadow: 0 8px 30px rgba(232,25,44,0.45); }
+  .color-btn.blue { background: linear-gradient(135deg, var(--blue), #2980b9); box-shadow: 0 8px 30px rgba(0,102,204,0.45); }
+  .color-btn.green { background: linear-gradient(135deg, var(--green), #27ae60); box-shadow: 0 8px 30px rgba(26,158,63,0.45); }
+  .color-btn.yellow { background: linear-gradient(135deg, var(--yellow), #f39c12); box-shadow: 0 8px 30px rgba(255,217,0,0.4); color: #1a1a2e; text-shadow: none; }
+
+  .color-emoji { font-size: clamp(1.8rem, 4vw, 2.8rem); }
+
+  /* NUMBER + ACTION GRID */
+  .num-section { width: 100%; max-width: 560px; }
+
+  .back-btn {
+    background: none; border: 2px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.6); font-family: 'Nunito', sans-serif;
+    font-weight: 700; font-size: 0.95rem;
+    padding: 8px 20px; border-radius: 20px;
+    cursor: pointer; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.2s;
+  }
+  .back-btn:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
+
+  .chosen-color-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 10px 22px; border-radius: 30px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+  .chosen-color-badge.yellow { color: #1a1a2e; }
+
+  .section-label {
+    font-size: 0.8rem; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 4px;
+    color: rgba(255,255,255,0.35);
+    margin-bottom: 10px; margin-top: 18px;
+  }
+
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+
+  .num-btn {
+    border: none; border-radius: 14px;
+    padding: clamp(16px, 3vw, 22px) 8px;
+    cursor: pointer;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+    color: #fff;
+    transition: transform 0.12s, box-shadow 0.12s;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  }
+  .num-btn:hover { transform: scale(1.1) translateY(-3px); }
+  .num-btn:active { transform: scale(0.95); }
+  .num-btn.yellow { color: #1a1a2e; }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .action-btn {
+    border: none; border-radius: 14px;
+    padding: clamp(14px, 2.5vw, 20px) 8px;
+    cursor: pointer;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+    color: #fff;
+    transition: transform 0.12s;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  }
+  .action-btn span.sym { font-size: clamp(1.2rem, 2.5vw, 1.6rem); }
+  .action-btn:hover { transform: scale(1.08) translateY(-2px); }
+  .action-btn:active { transform: scale(0.95); }
+  .action-btn.yellow { color: #1a1a2e; }
+
+  .wild-btn {
+    grid-column: span 2;
+    background: linear-gradient(135deg, #8e44ad, #2c3e50) !important;
+    box-shadow: 0 4px 20px rgba(142,68,173,0.4) !important;
+    color: #fff !important;
+  }
+
+  /* ════════════════════════════════
+     DARE SCREEN
+  ════════════════════════════════ */
+  #dare {
+    padding: 40px 24px;
+    transition: background 0.4s;
+    text-align: center;
+    gap: 0;
+    position: relative;
+  }
+
+  #dare.red-bg    { background: radial-gradient(ellipse at center, #c0392b 0%, #7b0f17 100%); }
+  #dare.blue-bg   { background: radial-gradient(ellipse at center, #2980b9 0%, #0d3b6e 100%); }
+  #dare.green-bg  { background: radial-gradient(ellipse at center, #27ae60 0%, #0e4a26 100%); }
+  #dare.yellow-bg { background: radial-gradient(ellipse at center, #f1c40f 0%, #7d6608 100%); }
+  #dare.wild-bg   { background: radial-gradient(ellipse at center, #8e44ad 0%, #1a0c2e 100%); }
+
+  /* confetti burst particles */
+  .confetti-wrap {
+    position: absolute; inset: 0;
+    pointer-events: none; overflow: hidden;
+  }
+  .confetti-particle {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    animation: confettiFall 1.2s ease-out forwards;
+  }
+
+  .dare-card-label {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(0.9rem, 2vw, 1.2rem);
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-bottom: 16px;
+    animation: dareReveal 0.5s 0.1s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  #dare.yellow-bg .dare-card-label { color: #1a1a2e; }
+
+  .dare-card-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 60px;
+    padding: 10px 28px;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    margin-bottom: 28px;
+    animation: dareReveal 0.5s 0.2s cubic-bezier(.34,1.56,.64,1) both;
+    backdrop-filter: blur(10px);
+  }
+  #dare.yellow-bg .dare-card-badge { color: #1a1a2e; border-color: rgba(0,0,0,0.2); background: rgba(0,0,0,0.1); }
+
+  .dare-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 7vw, 5.5rem);
+    line-height: 1.1;
+    max-width: 900px;
+    text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    animation: dareReveal 0.6s 0.25s cubic-bezier(.34,1.56,.64,1) both;
+    margin-bottom: 48px;
+    color: #fff;
+  }
+  #dare.yellow-bg .dare-text { color: #1a1a2e; text-shadow: 0 4px 20px rgba(255,255,255,0.2); }
+
+  .dare-actions {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    justify-content: center;
+    animation: dareReveal 0.5s 0.45s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  .dare-btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    padding: 16px 40px;
+    border: none; border-radius: 50px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .dare-btn:hover { transform: scale(1.06) translateY(-3px); }
+  .dare-btn:active { transform: scale(0.97); }
+
+  .btn-next {
+    background: rgba(255,255,255,0.95);
+    color: #1a1a2e;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+  #dare.yellow-bg .btn-next { background: #1a1a2e; color: #fff; }
+
+  .btn-punish {
+    background: rgba(0,0,0,0.3);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.4);
+    backdrop-filter: blur(10px);
+  }
+  #dare.yellow-bg .btn-punish { border-color: rgba(0,0,0,0.3); color: #1a1a2e; }
+
+  /* Punishment reveal overlay */
+  .punish-overlay {
+    display: none;
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(12px);
+    z-index: 10;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 24px; padding: 40px;
+  }
+  .punish-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+
+  .punish-label {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem; letter-spacing: 5px;
+    text-transform: uppercase; color: #ff6b6b;
+  }
+  .punish-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.8rem, 5vw, 4rem);
+    text-align: center; line-height: 1.2;
+    animation: dareReveal 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+  .punish-close {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    padding: 14px 36px; border: none; border-radius: 40px;
+    background: rgba(255,255,255,0.15);
+    color: #fff; cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.3);
+    transition: all 0.2s;
+  }
+  .punish-close:hover { background: rgba(255,255,255,0.25); }
+
+  /* End screen */
+  #endscreen {
+    background: var(--bg);
+    text-align: center;
+    gap: 20px;
+    padding: 40px 20px;
+  }
+  .end-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    background: linear-gradient(135deg, var(--red), var(--yellow), var(--green), var(--blue));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: floatIn 0.8s cubic-bezier(.34,1.56,.64,1);
+  }
+  .end-sub { font-size: 1.1rem; color: rgba(255,255,255,0.5); font-weight: 700; }
+  .restart-btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem; padding: 18px 56px;
+    border: none; border-radius: 50px;
+    background: linear-gradient(135deg, var(--green), #27ae60);
+    color: #fff; cursor: pointer;
+    box-shadow: 0 8px 30px rgba(26,158,63,0.4);
+    transition: transform 0.15s;
+  }
+  .restart-btn:hover { transform: scale(1.06) translateY(-3px); }
+
+  /* ════════════════════════════════
+     ANIMATIONS
+  ════════════════════════════════ */
+  @keyframes floatIn {
+    from { opacity: 0; transform: translateY(30px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes dareReveal {
+    from { opacity: 0; transform: scale(0.7) translateY(20px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: 0.7; }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; } to { opacity: 1; }
+  }
+  @keyframes confettiFall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+  @keyframes cardPop {
+    0%   { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+    70%  { transform: scale(1.08) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════
+     HOME SCREEN
+══════════════════════════════ -->
+<div id="home" class="screen active">
+  <div class="logo-wrap">
+    <div class="logo-card">
+      <div class="logo-inner">
+        <div class="logo-title">UNO CHAOS</div>
+        <div class="logo-title" style="margin-top:-8px">CHALLENGE</div>
+        <div class="logo-sub">Farewell Edition 🎓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="color-dots">
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <p class="tagline">Pick a card. Do the dare. No escape. 🔥</p>
+
+  <button class="start-btn" onclick="showPicker()">Let's Play 🎴</button>
+  <button class="rules-toggle" onclick="toggleRules()">📋 How to Play</button>
+
+  <div class="rules-panel" id="rulesPanel">
+    <h3>Quick Rules</h3>
+    <ul>
+      <li>Each player picks one card blindly from the physical deck</li>
+      <li>Tap the card color and number on this screen</li>
+      <li>The dare appears — perform it immediately!</li>
+      <li>Refuse? Hit the punishment button 😈</li>
+      <li>Action cards have special rules — follow them!</li>
+    </ul>
+    <div style="margin-top:16px">
+      <div class="section-label">Color = Category</div>
+      <div class="color-legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--red)"></div> Red = Acting</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--blue)"></div> Blue = Speaking</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--green)"></div> Green = Physical</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--yellow)"></div> Yellow = Ad/Creative</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     CARD PICKER SCREEN
+══════════════════════════════ -->
+<div id="picker" class="screen">
+  <p class="picker-heading">Pick Your Card</p>
+  <p class="picker-sub">Step 1 of 2 — Choose Color</p>
+
+  <div class="step-indicator">
+    <div class="step-dot active" id="stepDot1"></div>
+    <div style="width:30px;height:2px;background:rgba(255,255,255,0.2);border-radius:2px"></div>
+    <div class="step-dot" id="stepDot2"></div>
+  </div>
+
+  <!-- Color selection -->
+  <div class="color-grid" id="colorGrid">
+    <button class="color-btn red"    onclick="selectColor('red')"   ><span class="color-emoji">🎭</span>RED<br><small style="font-family:Nunito;font-size:0.7em;opacity:0.8;font-weight:700">Acting & Drama</small></button>
+    <button class="color-btn blue"   onclick="selectColor('blue')"  ><span class="color-emoji">🎤</span>BLUE<br><small style="font-family:Nunito;font-size:0.7em;opacity:0.8;font-weight:700">Speaking & Verbal</small></button>
+    <button class="color-btn green"  onclick="selectColor('green')" ><span class="color-emoji">💪</span>GREEN<br><small style="font-family:Nunito;font-size:0.7em;opacity:0.8;font-weight:700">Physical & Action</small></button>
+    <button class="color-btn yellow" onclick="selectColor('yellow')"><span class="color-emoji">📢</span>YELLOW<br><small style="font-family:Nunito;font-size:0.7em;opacity:0.8;font-weight:700">Ad & Creative</small></button>
+  </div>
+
+  <!-- Number + Action selection (hidden initially) -->
+  <div class="num-section" id="numSection" style="display:none">
+    <button class="back-btn" onclick="backToColors()">← Back to Colors</button>
+
+    <div id="chosenBadge" class="chosen-color-badge"></div>
+
+    <div class="section-label">Numbers (0–9)</div>
+    <div class="num-grid" id="numGrid"></div>
+
+    <div class="section-label" style="margin-top:18px">Action Cards</div>
+    <div class="action-grid" id="actionGrid"></div>
+  </div>
+
+  <button style="margin-top:auto;background:none;border:none;color:rgba(255,255,255,0.25);font-family:Nunito;font-size:0.9rem;cursor:pointer;padding:16px" onclick="showEnd()">End Game</button>
+</div>
+
+<!-- ══════════════════════════════
+     DARE SCREEN
+══════════════════════════════ -->
+<div id="dare" class="screen">
+  <div class="confetti-wrap" id="confettiWrap"></div>
+  <div class="punish-overlay" id="punishOverlay">
+    <div class="punish-label">⚠️ Punishment Time ⚠️</div>
+    <div class="punish-text" id="punishText"></div>
+    <button class="punish-close" onclick="closePunish()">Got it! 👍</button>
+  </div>
+
+  <div class="dare-card-label" id="dareCardLabel">Your Card</div>
+  <div class="dare-card-badge" id="dareCardBadge"></div>
+  <div class="dare-text" id="dareText"></div>
+
+  <div class="dare-actions">
+    <button class="dare-btn btn-next" onclick="showPicker()">Next Player ▶</button>
+    <button class="dare-btn btn-punish" onclick="showPunishment()">😈 Refused? Punish!</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     END SCREEN
+══════════════════════════════ -->
+<div id="endscreen" class="screen">
+  <div style="font-size:5rem">🎓</div>
+  <div class="end-title">Game Over!</div>
+  <p class="end-sub">What a chaos. What a memory. 🔥</p>
+  <p style="color:rgba(255,255,255,0.4);font-size:0.95rem;max-width:400px;text-align:center">Applause for the best performer! 👏<br>Give out the prize if there is one!</p>
+  <button class="restart-btn" onclick="showPicker()">Play Again 🎴</button>
+  <button onclick="location.reload()" style="background:none;border:none;color:rgba(255,255,255,0.3);font-family:Nunito;font-size:0.9rem;cursor:pointer;margin-top:8px">Back to Home</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════
+const DARES = {
+  red: {
+    numbers: [
+      "Act like you got caught using your phone in class 📱",
+      "Act entering class late with a fake excuse 😬",
+      "Act like you forgot your assignment and beg the professor 🥺",
+      "Act like a strict professor taking attendance 😤",
+      "Act your first day in college — nervous entry 😰",
+      "Act a viva panic WITHOUT speaking! 😱",
+      "Act fighting with a friend and then patching up 🤝",
+      "Act sleeping in class and suddenly waking up 😴→😳",
+      "Act getting your internal marks and react dramatically 📄",
+      "Act the last day emotional goodbye 😢"
+    ],
+    actions: {
+      "+2": "You PLUS someone else — BOTH perform a dare from the deck! Pick again!",
+      "+4": "TWO dares back to back! The host picks your punishment — double trouble! 💀",
+      "SKIP": "Skip your turn and ASSIGN your dare to any other player of your choice 😈",
+      "REV": "YOU decide who plays next. Direction reverses! Point at someone! 👈",
+      "WILD": "The AUDIENCE gives you a completely random task — no mercy! 🎲"
+    }
+  },
+  blue: {
+    numbers: [
+      "Give a 10-second farewell speech to the group 🎙️",
+      "Roast your best friend in the cleanest way possible 😂",
+      "Describe your whole college in exactly 3 lines 🏫",
+      "Talk like a news reporter about what happened in class today 📺",
+      "Convince everyone in the room to bunk class with you 😏",
+      "Motivate the juniors in just 2 powerful lines 💪",
+      "Explain why YOU deserve full attendance 😇",
+      "Describe your friend like you're selling them as a product 🛍️",
+      "Talk like a movie villain about the upcoming exams 🦹",
+      "Tell your entire college life story in ONE line ✨"
+    ],
+    actions: {
+      "+2": "You PLUS someone else — BOTH perform a dare from the deck! Pick again!",
+      "+4": "TWO dares back to back! The host picks your punishment — double trouble! 💀",
+      "SKIP": "Skip your turn and ASSIGN your dare to any other player of your choice 😈",
+      "REV": "YOU decide who plays next. Direction reverses! Point at someone! 👈",
+      "WILD": "The AUDIENCE gives you a completely random task — no mercy! 🎲"
+    }
+  },
+  green: {
+    numbers: [
+      "DO 10 SQUATS RIGHT NOW! 🏋️",
+      "Dance for 10 seconds — no excuses! 💃",
+      "Walk the full room like a ramp model 👠",
+      "Imitate your favorite professor's walk perfectly 🎓",
+      "Freeze in the funniest pose for 10 seconds 🗿",
+      "Do SLOW MOTION running across the room 🏃💨",
+      "Walk like a robot — full mode! 🤖",
+      "JUMPING JACKS! 10 reps. Go! ⚡",
+      "Show us your best victory celebration move 🏆",
+      "Copy a viral dance move the group recognizes 🕺"
+    ],
+    actions: {
+      "+2": "You PLUS someone else — BOTH perform a dare from the deck! Pick again!",
+      "+4": "TWO dares back to back! The host picks your punishment — double trouble! 💀",
+      "SKIP": "Skip your turn and ASSIGN your dare to any other player of your choice 😈",
+      "REV": "YOU decide who plays next. Direction reverses! Point at someone! 👈",
+      "WILD": "The AUDIENCE gives you a completely random task — no mercy! 🎲"
+    }
+  },
+  yellow: {
+    numbers: [
+      "Do a full ad for Colgate Toothpaste — sell it! 🦷",
+      "Do a full ad for Maggi Noodles — 2 minutes magic! 🍜",
+      "Do an ad for YOUR college — make it epic 🏫",
+      "Do an ad for a local tea shop ☕",
+      "Do an ad for the latest mobile phone 📱",
+      "Do an ad for a perfume — make it dramatic 🌸",
+      "Do an ad for a notebook — yes, the boring thing 📓",
+      "Do an ad for a bike — rev it up! 🏍️",
+      "Do an ad for a water bottle — somehow make it exciting 💧",
+      "Do an ad for hostel life — sell the suffering! 🛏️"
+    ],
+    actions: {
+      "+2": "You PLUS someone else — BOTH perform a dare from the deck! Pick again!",
+      "+4": "TWO dares back to back! The host picks your punishment — double trouble! 💀",
+      "SKIP": "Skip your turn and ASSIGN your dare to any other player of your choice 😈",
+      "REV": "YOU decide who plays next. Direction reverses! Point at someone! 👈",
+      "WILD": "The AUDIENCE gives you a completely random task — no mercy! 🎲"
+    }
+  }
+};
+
+const PUNISHMENTS = [
+  "Sing the FIRST line of your college anthem! 🎵",
+  "5 PUSHUPS! Right now, no waiting! 💪",
+  "Say a tongue twister 3 times fast! 👅",
+  "Give 2 genuine compliments to anyone in the room 💌",
+  "Imitate any one person in the room — they guess who! 🎭",
+  "Call someone 'Sir' or 'Ma'am' for the next 2 rounds 🧐",
+  "Speak ONLY in English for the next 3 minutes 🇬🇧",
+  "Do your best impression of the college canteen uncle/aunty 🍽️",
+  "Announce your CGPA loudly and dramatically! 📣",
+  "Pretend to receive a call from your parents and act it out! 📞"
+];
+
+const COLOR_META = {
+  red:    { label: 'Red Card',    bg: 'red-bg',    hex: '#E8192C', emoji: '🎭', category: 'Acting & Drama' },
+  blue:   { label: 'Blue Card',   bg: 'blue-bg',   hex: '#0066CC', emoji: '🎤', category: 'Speaking & Verbal' },
+  green:  { label: 'Green Card',  bg: 'green-bg',  hex: '#1A9E3F', emoji: '💪', category: 'Physical Action' },
+  yellow: { label: 'Yellow Card', bg: 'yellow-bg', hex: '#FFD900', emoji: '📢', category: 'Ad & Creative' }
+};
+
+const ACTION_LABELS = {
+  '+2':   { sym: '+2',  label: 'Plus Two' },
+  '+4':   { sym: '+4',  label: 'Plus Four' },
+  'SKIP': { sym: '⊘',  label: 'Skip' },
+  'REV':  { sym: '↺',  label: 'Reverse' },
+  'WILD': { sym: '★',  label: 'Wild' }
+};
+
+let currentColor = null;
+
+// ══════════════════════════════════════════════
+// SCREEN SWITCHING
+// ══════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function showPicker() {
+  currentColor = null;
+  document.getElementById('colorGrid').style.display = 'grid';
+  document.getElementById('numSection').style.display = 'none';
+  document.querySelector('#picker .picker-sub').textContent = 'Step 1 of 2 — Choose Color';
+  document.getElementById('stepDot1').className = 'step-dot active';
+  document.getElementById('stepDot2').className = 'step-dot';
+  showScreen('picker');
+}
+
+function showEnd() { showScreen('endscreen'); }
+
+function toggleRules() {
+  const p = document.getElementById('rulesPanel');
+  p.classList.toggle('open');
+}
+
+// ══════════════════════════════════════════════
+// COLOR SELECTION
+// ══════════════════════════════════════════════
+function selectColor(color) {
+  currentColor = color;
+  const meta = COLOR_META[color];
+
+  // Update step indicator
+  document.querySelector('#picker .picker-sub').textContent = 'Step 2 of 2 — Choose Number or Action Card';
+  document.getElementById('stepDot1').className = 'step-dot done';
+  document.getElementById('stepDot2').className = 'step-dot active';
+
+  // Badge
+  const badge = document.getElementById('chosenBadge');
+  badge.textContent = `${meta.emoji} ${meta.label.toUpperCase()} — ${meta.category}`;
+  badge.className = `chosen-color-badge ${color}`;
+  badge.style.background = meta.hex;
+  badge.style.boxShadow = `0 6px 24px ${meta.hex}66`;
+  if (color === 'yellow') badge.style.color = '#1a1a2e';
+  else badge.style.color = '#fff';
+
+  // Build number buttons
+  const numGrid = document.getElementById('numGrid');
+  numGrid.innerHTML = '';
+  for (let i = 0; i <= 9; i++) {
+    const btn = document.createElement('button');
+    btn.className = `num-btn ${color}`;
+    btn.style.background = `linear-gradient(135deg, ${meta.hex}, ${darken(meta.hex, 20)})`;
+    btn.style.boxShadow = `0 4px 16px ${meta.hex}55`;
+    btn.textContent = i;
+    btn.onclick = () => revealDare(color, i, null);
+    numGrid.appendChild(btn);
+  }
+
+  // Build action buttons
+  const actionGrid = document.getElementById('actionGrid');
+  actionGrid.innerHTML = '';
+  const actions = ['+2', '+4', 'SKIP', 'REV', 'WILD'];
+  actions.forEach(act => {
+    const meta2 = ACTION_LABELS[act];
+    const btn = document.createElement('button');
+    btn.className = `action-btn ${color}${act === 'WILD' ? ' wild-btn' : ''}`;
+    if (act !== 'WILD') {
+      btn.style.background = `linear-gradient(135deg, ${meta.hex}, ${darken(meta.hex, 25)})`;
+      btn.style.boxShadow = `0 4px 16px ${meta.hex}55`;
+    }
+    btn.innerHTML = `<span class="sym">${meta2.sym}</span>${meta2.label}`;
+    btn.onclick = () => revealDare(color, null, act);
+    actionGrid.appendChild(btn);
+  });
+
+  document.getElementById('colorGrid').style.display = 'none';
+  document.getElementById('numSection').style.display = 'block';
+}
+
+function backToColors() {
+  document.getElementById('colorGrid').style.display = 'grid';
+  document.getElementById('numSection').style.display = 'none';
+  document.querySelector('#picker .picker-sub').textContent = 'Step 1 of 2 — Choose Color';
+  document.getElementById('stepDot1').className = 'step-dot active';
+  document.getElementById('stepDot2').className = 'step-dot';
+}
+
+// ══════════════════════════════════════════════
+// DARE REVEAL
+// ══════════════════════════════════════════════
+function revealDare(color, number, action) {
+  const meta = COLOR_META[color];
+  let dareText, badgeText, labelText;
+
+  if (action) {
+    dareText = DARES[color].actions[action];
+    badgeText = `${meta.emoji} ${meta.label} — ${ACTION_LABELS[action].label}`;
+    labelText = `${action === 'WILD' ? '🃏 Wild Card' : '⚡ Action Card'}`;
+  } else {
+    dareText = DARES[color].numbers[number];
+    badgeText = `${meta.emoji} ${meta.label} — Number ${number}`;
+    labelText = `Your Dare`;
+  }
+
+  // Set dare screen
+  const dareEl = document.getElementById('dare');
+  dareEl.className = 'screen active ' + meta.bg;
+
+  document.getElementById('dareCardLabel').textContent = labelText;
+  document.getElementById('dareCardBadge').textContent = badgeText;
+  document.getElementById('dareText').textContent = dareText;
+  document.getElementById('punishOverlay').classList.remove('show');
+
+  showScreen('dare');
+  spawnConfetti(meta.hex);
+}
+
+// ══════════════════════════════════════════════
+// PUNISHMENT
+// ══════════════════════════════════════════════
+function showPunishment() {
+  const p = PUNISHMENTS[Math.floor(Math.random() * PUNISHMENTS.length)];
+  document.getElementById('punishText').textContent = p;
+  document.getElementById('punishOverlay').classList.add('show');
+}
+
+function closePunish() {
+  document.getElementById('punishOverlay').classList.remove('show');
+}
+
+// ══════════════════════════════════════════════
+// CONFETTI
+// ══════════════════════════════════════════════
+function spawnConfetti(baseColor) {
+  const wrap = document.getElementById('confettiWrap');
+  wrap.innerHTML = '';
+  const colors = [baseColor, '#fff', '#FFD900', '#ffffff99'];
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.top = '-20px';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.width = (6 + Math.random() * 10) + 'px';
+    p.style.height = (6 + Math.random() * 10) + 'px';
+    p.style.animationDuration = (0.8 + Math.random() * 0.8) + 's';
+    p.style.animationDelay = (Math.random() * 0.4) + 's';
+    p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    wrap.appendChild(p);
+  }
+  setTimeout(() => wrap.innerHTML = '', 2000);
+}
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function darken(hex, pct) {
+  const num = parseInt(hex.replace('#',''), 16);
+  const r = Math.max(0, (num >> 16) - pct*2);
+  const g = Math.max(0, ((num >> 8) & 0xff) - pct*2);
+  const b = Math.max(0, (num & 0xff) - pct*2);
+  return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+</script>
+</body>
+</html>
